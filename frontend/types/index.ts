@@ -92,18 +92,27 @@ export interface ReadingPassage {
   }>;
 }
 
+export interface QuizWordMeta {
+  word: string;
+  phonetic?: string;
+  part_of_speech?: string;
+  meaning: string;
+  example?: string;
+}
+
 export interface QuizQuestion {
   id: number;
   question: string;
   options: string[];
   correct_answer: string;
   explanation: string;
+  wordData?: QuizWordMeta;
 }
 
 export interface Quiz {
   id: number;
   title: string;
-  type: 'daily_challenge' | 'standard';
+  type: 'daily_challenge' | 'daily_dynamic' | 'standard';
   time_limit_seconds: number;
   total_questions?: number;
   highest_score?: number;
@@ -117,6 +126,7 @@ export interface QuizReviewItem {
   correct_answer: string;
   isCorrect: boolean;
   explanation: string;
+  wordData?: QuizWordMeta;
 }
 
 export interface QuizResultResponse {

@@ -1,19 +1,53 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity
+  TouchableOpacity,
+  Alert
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { QuizResultResponse } from '../../types';
+import { useQueryClient } from '@tanstack/react-query';
+import { QuizResultResponse, QuizWordMeta } from '../../types';
+import { dictionaryService } from '../../services/dictionary.service';
+import { speakEnglish } from '../../utils/speech';
 import { Colors } from '../../constants/colors';
 
 export default function QuizResultScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const params = useLocalSearchParams<{ resultData: string }>();
+  const [savedWords, setSavedWords] = useState<Record<string, boolean>>({});
+  const [savingWord, setSavingWord] = useState<string | null>(null);
+
+  useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ['userStatistics'] });
+    queryClient.invalidateQueries({ queryKey: ['quizzes'] });
+  }, []);
+
+  const handleSaveWord = async (meta: QuizWordMeta) => {
+    if (savedWords[meta.word]) return;
+    try {
+      setSavingWord(meta.word);
+      await dictionaryService.saveWord({
+        word: meta.word,
+        phonetic: meta.phonetic || '',
+        part_of_speech: meta.part_of_speech || 'noun',
+        meaning_vi: meta.meaning,
+        example_en: meta.example || '',
+        mark_favorite: true
+      });
+      setSavedWords((prev) => ({ ...prev, [meta.word]: true }));
+      queryClient.invalidateQueries({ queryKey: ['favoriteWords'] });
+      queryClient.invalidateQueries({ queryKey: ['topics'] });
+    } catch (err: any) {
+      Alert.alert('Save Failed', err.message || 'Could not save word.');
+    } finally {
+      setSavingWord(null);
+    }
+  };
 
   let result: QuizResultResponse | null = null;
   try {
@@ -145,6 +179,45 @@ export default function QuizResultScreen() {
             <Ionicons name="bulb-outline" size={16} color={Colors.textSecondary} />
             <Text style={styles.explanationText}>{item.explanation}</Text>
           </View>
+
+          {item.wordData && (
+            <View style={styles.wordActionRow}>
+              <TouchableOpacity
+                style={styles.listenBtn}
+                onPress={() => speakEnglish(item.wordData!.word, 0.85)}
+              >
+                <Ionicons name="volume-high-outline" size={16} color={Colors.primary} />
+                <Text style={styles.listenBtnText}>Listen "{item.wordData.word}"</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.saveWordBtn,
+                  savedWords[item.wordData.word] && styles.saveWordBtnSaved
+                ]}
+                onPress={() => handleSaveWord(item.wordData!)}
+                disabled={savedWords[item.wordData.word] || savingWord === item.wordData.word}
+              >
+                <Ionicons
+                  name={savedWords[item.wordData.word] ? 'bookmark' : 'bookmark-outline'}
+                  size={15}
+                  color={savedWords[item.wordData.word] ? Colors.success : Colors.white}
+                />
+                <Text
+                  style={[
+                    styles.saveWordBtnText,
+                    savedWords[item.wordData.word] && styles.saveWordBtnTextSaved
+                  ]}
+                >
+                  {savedWords[item.wordData.word]
+                    ? 'Saved'
+                    : savingWord === item.wordData.word
+                    ? 'Saving...'
+                    : 'Save Word'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
       ))}
 
@@ -346,6 +419,47 @@ const styles = StyleSheet.create({
   backBtnText: {
     color: Colors.white,
     fontWeight: '700'
+  },
+  wordActionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 10,
+    gap: 10
+  },
+  listenBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.primaryLight,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    gap: 5
+  },
+  listenBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.primary
+  },
+  saveWordBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    gap: 5
+  },
+  saveWordBtnSaved: {
+    backgroundColor: Colors.successLight
+  },
+  saveWordBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.white
+  },
+  saveWordBtnTextSaved: {
+    color: Colors.success
   }
 });
 

@@ -30,6 +30,13 @@ export const practiceService = {
     return res.data.data;
   },
 
+  async getDynamicDailyQuiz(refresh = false): Promise<Quiz> {
+    const res = await apiClient.get<{ success: boolean; data: Quiz }>('/quiz/daily-dynamic', {
+      params: refresh ? { refresh: '1' } : undefined
+    });
+    return res.data.data;
+  },
+
   async getQuizDetail(id: number): Promise<Quiz> {
     const res = await apiClient.get<{ success: boolean; data: Quiz }>(`/quiz/${id}`);
     return res.data.data;

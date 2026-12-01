@@ -70,6 +70,82 @@ export default function GrammarDetailScreen() {
     setShowResults(false);
   };
 
+  const renderInlineText = (text: string) => {
+    // Parse **bold**, `formula`, and *italic* without leaving raw markdown symbols
+    const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
+    const parts = text.split(tokenRegex);
+
+    return parts.map((part, i) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return (
+          <Text key={i} style={styles.inlineBold}>
+            {part.slice(2, -2)}
+          </Text>
+        );
+      }
+      if (part.startsWith('`') && part.endsWith('`')) {
+        return (
+          <Text key={i} style={styles.inlineHighlight}>
+            {' '}
+            {part.slice(1, -1)}{' '}
+          </Text>
+        );
+      }
+      if (part.startsWith('*') && part.endsWith('*')) {
+        return (
+          <Text key={i} style={styles.inlineItalic}>
+            {part.slice(1, -1)}
+          </Text>
+        );
+      }
+      return <Text key={i}>{part}</Text>;
+    });
+  };
+
+  const renderFormattedRules = (rawContent: string) => {
+    const lines = rawContent.split('\n');
+    return lines.map((line, index) => {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        return <View key={index} style={{ height: 8 }} />;
+      }
+      if (trimmed.startsWith('### ')) {
+        return (
+          <Text key={index} style={styles.ruleH3}>
+            {trimmed.replace(/^###\s+/, '')}
+          </Text>
+        );
+      }
+      if (trimmed.startsWith('## ')) {
+        return (
+          <Text key={index} style={styles.ruleH2}>
+            {trimmed.replace(/^##\s+/, '')}
+          </Text>
+        );
+      }
+      if (trimmed.startsWith('# ')) {
+        return (
+          <Text key={index} style={styles.ruleH1}>
+            {trimmed.replace(/^#\s+/, '')}
+          </Text>
+        );
+      }
+      if (trimmed.startsWith('- ')) {
+        return (
+          <View key={index} style={styles.bulletRow}>
+            <View style={styles.bulletDot} />
+            <Text style={styles.ruleBody}>{renderInlineText(trimmed.slice(2))}</Text>
+          </View>
+        );
+      }
+      return (
+        <Text key={index} style={styles.ruleBody}>
+          {renderInlineText(trimmed)}
+        </Text>
+      );
+    });
+  };
+
   if (isLoading || !lesson) {
     return (
       <View style={styles.center}>
@@ -127,9 +203,9 @@ export default function GrammarDetailScreen() {
               <Text style={styles.lessonSummary}>{lesson.summary}</Text>
             </View>
 
-            {/* Markdown / Formatted Content Card */}
+            {/* Formatted Grammar Rules Card */}
             <View style={styles.contentCard}>
-              <Text style={styles.markdownText}>{lesson.content_markdown}</Text>
+              {renderFormattedRules(lesson.content_markdown)}
             </View>
 
             <TouchableOpacity style={styles.startExerciseBtn} onPress={() => setActiveTab('practice')}>
@@ -351,6 +427,62 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 24,
     color: Colors.text
+  },
+  ruleH1: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: Colors.primaryDark,
+    marginBottom: 10,
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border
+  },
+  ruleH2: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: Colors.text,
+    marginTop: 12,
+    marginBottom: 6
+  },
+  ruleH3: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.primary,
+    marginTop: 8,
+    marginBottom: 4
+  },
+  ruleBody: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 22,
+    color: Colors.text
+  },
+  bulletRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 6,
+    paddingLeft: 4
+  },
+  bulletDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: Colors.primary,
+    marginTop: 8,
+    marginRight: 10
+  },
+  inlineBold: {
+    fontWeight: '700',
+    color: Colors.text
+  },
+  inlineHighlight: {
+    backgroundColor: Colors.primaryLight,
+    color: Colors.primaryDark,
+    fontWeight: '700'
+  },
+  inlineItalic: {
+    fontStyle: 'italic',
+    color: Colors.textSecondary
   },
   startExerciseBtn: {
     flexDirection: 'row',

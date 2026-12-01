@@ -36,6 +36,26 @@ export default function QuizListScreen() {
         <Text style={styles.subtitle}>Test your vocabulary and grammar under timed conditions.</Text>
       </View>
 
+      {/* Featured Dynamic Dictionary Daily Test */}
+      <TouchableOpacity
+        style={styles.dynamicCard}
+        onPress={() => router.push('/quiz/daily-dynamic')}
+      >
+        <View style={styles.dynamicIcon}>
+          <Ionicons name="sparkles" size={26} color={Colors.white} />
+        </View>
+        <View style={styles.quizInfo}>
+          <View style={styles.dynamicBadge}>
+            <Text style={styles.dynamicBadgeText}>LIVE DICTIONARY API • DAILY TEST</Text>
+          </View>
+          <Text style={styles.dynamicTitle}>Daily Vocabulary Challenge</Text>
+          <Text style={styles.dynamicDesc}>
+            5 fresh academic words fetched from Dictionary API. Save words you miss directly to Favorites!
+          </Text>
+        </View>
+        <Ionicons name="play-circle" size={32} color={Colors.white} />
+      </TouchableOpacity>
+
       {quizzes?.map((q) => (
         <TouchableOpacity
           key={q.id}
@@ -192,6 +212,52 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.textMuted,
     marginLeft: 4
+  },
+  dynamicCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.primary,
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 18,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.28,
+    shadowRadius: 10,
+    elevation: 4
+  },
+  dynamicIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 14
+  },
+  dynamicBadge: {
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    alignSelf: 'flex-start',
+    marginBottom: 6
+  },
+  dynamicBadgeText: {
+    color: Colors.white,
+    fontSize: 10,
+    fontWeight: '800'
+  },
+  dynamicTitle: {
+    color: Colors.white,
+    fontSize: 16,
+    fontWeight: '800',
+    marginBottom: 4
+  },
+  dynamicDesc: {
+    color: '#E0E7FF',
+    fontSize: 12,
+    lineHeight: 16
   }
 });
 

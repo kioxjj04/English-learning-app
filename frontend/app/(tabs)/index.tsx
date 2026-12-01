@@ -247,7 +247,7 @@ export default function HomeScreen() {
           <Text style={styles.challengeDesc}>Test your vocabulary & grammar speed to keep your streak alive!</Text>
         </View>
 
-        <TouchableOpacity style={styles.challengeBtn} onPress={() => router.push('/quiz/1')}>
+        <TouchableOpacity style={styles.challengeBtn} onPress={() => router.push('/quiz/daily-dynamic')}>
           <Text style={styles.challengeBtnText}>Start</Text>
         </TouchableOpacity>
       </View>

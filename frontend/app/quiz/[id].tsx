@@ -23,9 +23,14 @@ export default function ActiveQuizScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const timerRef = useRef<any>(null);
 
+  const isDynamic = id === 'daily-dynamic';
+
   const { data: quiz, isLoading } = useQuery({
     queryKey: ['quizDetail', id],
-    queryFn: () => practiceService.getQuizDetail(Number(id)),
+    queryFn: () =>
+      isDynamic
+        ? practiceService.getDynamicDailyQuiz()
+        : practiceService.getQuizDetail(Number(id)),
     enabled: !!id
   });
 
@@ -70,7 +75,7 @@ export default function ActiveQuizScreen() {
       if (timerRef.current) clearInterval(timerRef.current);
 
       const timeSpent = (quiz.time_limit_seconds || 300) - timeLeft;
-      const result = await practiceService.submitQuiz(Number(id), userAnswers, timeSpent);
+      const result = await practiceService.submitQuiz(quiz.id, userAnswers, timeSpent);
 
       router.replace({
         pathname: '/quiz/result',
