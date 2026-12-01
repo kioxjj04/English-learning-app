@@ -14,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation } from '@tanstack/react-query';
 import { aiService } from '../../services/ai.service';
+import { speakEnglish } from '../../utils/speech';
 import { AICorrectionResponse } from '../../types';
 import { Colors } from '../../constants/colors';
 
@@ -156,9 +157,14 @@ export default function AIAssistantScreen() {
 
             {/* Corrected Text Card */}
             <View style={styles.resultCard}>
-              <View style={styles.resultHeader}>
-                <Ionicons name="checkmark-circle" size={18} color={Colors.success} />
-                <Text style={styles.resultTitle}>Improved Version</Text>
+              <View style={[styles.resultHeader, { justifyContent: 'space-between' }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Ionicons name="checkmark-circle" size={18} color={Colors.success} />
+                  <Text style={styles.resultTitle}>Improved Version</Text>
+                </View>
+                <TouchableOpacity onPress={() => speakEnglish(result.correctedText, 0.9)}>
+                  <Ionicons name="volume-high-outline" size={20} color={Colors.primary} />
+                </TouchableOpacity>
               </View>
               <Text style={styles.correctedText}>{result.correctedText}</Text>
             </View>

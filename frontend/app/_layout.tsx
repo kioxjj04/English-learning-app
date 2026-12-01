@@ -105,6 +105,16 @@ export default function RootLayout() {
                 headerStyle: { backgroundColor: Colors.surface }
               }}
             />
+            <Stack.Screen
+              name="dictionary/index"
+              options={{
+                headerShown: true,
+                title: 'Dictionary & Saved Words',
+                headerBackTitle: 'Back',
+                headerTintColor: Colors.primary,
+                headerStyle: { backgroundColor: Colors.surface }
+              }}
+            />
           </Stack>
         </AuthProvider>
       </QueryClientProvider>

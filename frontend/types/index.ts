@@ -176,3 +176,38 @@ export interface UserStatistics {
   }>;
 }
 
+export interface DictionaryApiEntry {
+  word: string;
+  phonetic?: string;
+  meanings: Array<{
+    partOfSpeech: string;
+    synonyms?: string[];
+    definitions: Array<{
+      definition: string;
+      example?: string;
+      synonyms?: string[];
+    }>;
+  }>;
+}
+
+export interface DictionarySearchResponse {
+  query: string;
+  localMatches: Array<Vocabulary & { topic_title?: string }>;
+  apiEntry: DictionaryApiEntry | null;
+}
+
+export interface DictionaryHistoryItem {
+  id: number;
+  word: string;
+  phonetic?: string;
+  part_of_speech?: string;
+  meaning?: string;
+  example?: string;
+  source: 'sqlite' | 'dictionary_api';
+  searched_at: string;
+  vocabulary_id?: number;
+  topic_id?: number;
+  is_favorite?: number;
+  is_learned?: number;
+}
+

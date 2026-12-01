@@ -53,8 +53,19 @@ export default function LearnScreen() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Learning Hub</Text>
-        <Text style={styles.subtitle}>Select a skill module to practice today</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View>
+            <Text style={styles.title}>Learning Hub</Text>
+            <Text style={styles.subtitle}>Select a skill module to practice today</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.dictBtn}
+            onPress={() => router.push('/dictionary')}
+          >
+            <Ionicons name="search" size={18} color={Colors.primary} />
+            <Text style={styles.dictBtnText}>Dictionary</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Category Pills */}
         <ScrollView
@@ -295,6 +306,20 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: '800',
     color: Colors.text
+  },
+  dictBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.primaryLight,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    gap: 5
+  },
+  dictBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.primary
   },
   subtitle: {
     fontSize: 14,

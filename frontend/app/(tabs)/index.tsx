@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
@@ -20,6 +21,17 @@ import { Colors } from '../../constants/colors';
 export default function HomeScreen() {
   const router = useRouter();
   const { user, token, isLoading: authLoading, refreshUser } = useAuth();
+  const [quickSearch, setQuickSearch] = useState('');
+
+  const handleQuickSearch = () => {
+    const q = quickSearch.trim();
+    if (q) {
+      setQuickSearch('');
+      router.push({ pathname: '/dictionary', params: { q } });
+    } else {
+      router.push('/dictionary');
+    }
+  };
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -91,6 +103,42 @@ export default function HomeScreen() {
             style={styles.avatar}
           />
         </TouchableOpacity>
+      </View>
+
+      {/* Quick Dictionary Search Bar */}
+      <View style={styles.searchWrapper}>
+        <View style={styles.searchBar}>
+          <Ionicons name="search" size={18} color={Colors.textMuted} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Lookup any English word (Dictionary API)..."
+            placeholderTextColor={Colors.textMuted}
+            value={quickSearch}
+            onChangeText={setQuickSearch}
+            onSubmitEditing={handleQuickSearch}
+            returnKeyType="search"
+            autoCapitalize="none"
+          />
+          <TouchableOpacity onPress={handleQuickSearch}>
+            <Ionicons name="arrow-forward-circle" size={24} color={Colors.primary} />
+          </TouchableOpacity>
+        </View>
+        <View style={styles.quickFilterRow}>
+          <TouchableOpacity
+            style={styles.quickChip}
+            onPress={() => router.push({ pathname: '/dictionary', params: { tab: 'favorites' } })}
+          >
+            <Ionicons name="heart" size={14} color={Colors.error} />
+            <Text style={styles.quickChipText}>Favorites</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.quickChip}
+            onPress={() => router.push({ pathname: '/dictionary', params: { tab: 'history' } })}
+          >
+            <Ionicons name="time-outline" size={14} color={Colors.primary} />
+            <Text style={styles.quickChipText}>Search History</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Streak & Goal Banner */}
@@ -297,6 +345,51 @@ const styles = StyleSheet.create({
   avatar: {
     width: '100%',
     height: '100%'
+  },
+  searchWrapper: {
+    marginBottom: 18
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surface,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    height: 48,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.03,
+    shadowRadius: 4,
+    elevation: 1
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: Colors.text,
+    marginHorizontal: 8
+  },
+  quickFilterRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 8
+  },
+  quickChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surface,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    gap: 5
+  },
+  quickChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: Colors.text
   },
   statsBanner: {
     flexDirection: 'row',

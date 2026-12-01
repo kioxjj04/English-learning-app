@@ -17,7 +17,7 @@ import Animated, {
   withTiming,
   interpolate
 } from 'react-native-reanimated';
-import { Audio } from 'expo-av';
+import { speakEnglish } from '../../utils/speech';
 import { vocabularyService } from '../../services/vocabulary.service';
 import { Colors } from '../../constants/colors';
 
@@ -70,18 +70,9 @@ export default function FlashcardScreen() {
     }
   };
 
-  // Play pronunciation sound
-  const playAudio = async (audioUrl?: string) => {
-    if (!audioUrl) return;
-    try {
-      const { sound } = await Audio.Sound.createAsync(
-        { uri: audioUrl },
-        { shouldPlay: true }
-      );
-      await sound.playAsync();
-    } catch (e) {
-      console.warn('Audio playback failed or sound not available:', e);
-    }
+  // Play pronunciation via expo-speech Text-to-Speech
+  const playWordSpeech = (text: string) => {
+    speakEnglish(text, 0.85);
   };
 
   const nextCard = () => {
@@ -186,14 +177,12 @@ export default function FlashcardScreen() {
               <Text style={styles.wordText}>{currentWord.word}</Text>
               <Text style={styles.phoneticText}>{currentWord.phonetic}</Text>
 
-              {currentWord.audio_url && (
-                <TouchableOpacity
-                  style={styles.speakerBtn}
-                  onPress={() => playAudio(currentWord.audio_url)}
-                >
-                  <Ionicons name="volume-high" size={24} color={Colors.primary} />
-                </TouchableOpacity>
-              )}
+              <TouchableOpacity
+                style={styles.speakerBtn}
+                onPress={() => playWordSpeech(currentWord.word)}
+              >
+                <Ionicons name="volume-high" size={24} color={Colors.primary} />
+              </TouchableOpacity>
             </View>
 
             <View style={styles.flipHintRow}>
@@ -224,7 +213,12 @@ export default function FlashcardScreen() {
               <Text style={styles.meaningText}>{currentWord.meaning_vi}</Text>
 
               <View style={styles.exampleContainer}>
-                <Text style={styles.exampleTitle}>Example:</Text>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                  <Text style={styles.exampleTitle}>Example:</Text>
+                  <TouchableOpacity onPress={() => playWordSpeech(currentWord.example_en)}>
+                    <Ionicons name="volume-medium" size={18} color={Colors.primary} />
+                  </TouchableOpacity>
+                </View>
                 <Text style={styles.exampleEn}>"{currentWord.example_en}"</Text>
                 <Text style={styles.exampleVi}>"{currentWord.example_vi}"</Text>
               </View>
