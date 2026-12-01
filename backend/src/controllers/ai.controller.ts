@@ -152,7 +152,7 @@ export const aiController = {
 
       // If Gemini API Key is configured, attempt call with modern Gemini models
       if (config.geminiApiKey) {
-        const models = ['gemini-3.8-flash', 'gemini-2.5-flash'];
+        const models = ['gemini-3.8-flash', 'gemini-4-hydrogen'];
         const prompt = `Act as an expert English writing tutor. Analyze this student paragraph:
 "${text}"
 
@@ -172,7 +172,7 @@ Respond ONLY with valid JSON in this exact structure:
         for (const model of models) {
           try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 10000);
+            const timeoutId = setTimeout(() => controller.abort(), 25000);
 
             const aiResp = await fetch(
               `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${config.geminiApiKey}`,
