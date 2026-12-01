@@ -129,7 +129,7 @@ async function fetchFromDictionaryApiOnly(word: string): Promise<DictionaryApiEn
   }
 }
 
-async function fetchFromDictionaryApi(word: string): Promise<DictionaryApiEntry | null> {
+export async function fetchFromDictionaryApi(word: string): Promise<DictionaryApiEntry | null> {
   // Run both dictionary APIs in parallel with tight timeouts so total latency stays under 3.5s
   const [dictResult, datamuseResult] = await Promise.all([
     fetchFromDictionaryApiOnly(word),
