@@ -11,17 +11,13 @@ import {
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { Audio } from 'expo-av';
+import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { practiceService } from '../../services/practice.service';
 import { Colors } from '../../constants/colors';
 
 export default function ListeningDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  const [sound, setSound] = useState<Audio.Sound | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [positionMillis, setPositionMillis] = useState(0);
-  const [durationMillis, setDurationMillis] = useState(1);
   const [showTranscript, setShowTranscript] = useState(false);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, string>>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -32,64 +28,35 @@ export default function ListeningDetailScreen() {
     enabled: !!id
   });
 
-  // Load audio
+  const player = useAudioPlayer(exercise?.audio_url || null);
+  const status = useAudioPlayerStatus(player);
+
   useEffect(() => {
-    let soundObj: Audio.Sound | null = null;
+    setAudioModeAsync({
+      playsInSilentMode: true
+    }).catch(() => {});
+  }, []);
 
-    async function loadAudio() {
-      if (!exercise?.audio_url) return;
-      try {
-        await Audio.setAudioModeAsync({
-          playsInSilentModeIOS: true,
-          staysActiveInBackground: false
-        });
+  const isPlaying = status.playing;
+  const currentTimeSec = status.currentTime || 0;
+  const durationSec = status.duration || exercise?.duration_seconds || 1;
+  const positionMillis = currentTimeSec * 1000;
+  const durationMillis = durationSec * 1000;
 
-        const { sound: newSound } = await Audio.Sound.createAsync(
-          { uri: exercise.audio_url },
-          { shouldPlay: false }
-        );
-
-        soundObj = newSound;
-        setSound(newSound);
-
-        newSound.setOnPlaybackStatusUpdate((status) => {
-          if (status.isLoaded) {
-            setPositionMillis(status.positionMillis);
-            setDurationMillis(status.durationMillis || 1);
-            setIsPlaying(status.isPlaying);
-            if (status.didJustFinish) {
-              setIsPlaying(false);
-              newSound.setPositionAsync(0);
-            }
-          }
-        });
-      } catch (err) {
-        console.warn('Could not load listening audio:', err);
-      }
-    }
-
-    loadAudio();
-
-    return () => {
-      if (soundObj) {
-        soundObj.unloadAsync();
-      }
-    };
-  }, [exercise?.audio_url]);
-
-  const togglePlayPause = async () => {
-    if (!sound) return;
+  const togglePlayPause = () => {
     if (isPlaying) {
-      await sound.pauseAsync();
+      player.pause();
     } else {
-      await sound.playAsync();
+      if (status.didJustFinish) {
+        player.seekTo(0);
+      }
+      player.play();
     }
   };
 
-  const handleReplay = async () => {
-    if (!sound) return;
-    await sound.setPositionAsync(0);
-    await sound.playAsync();
+  const handleReplay = () => {
+    player.seekTo(0);
+    player.play();
   };
 
   const formatTime = (millis: number) => {
