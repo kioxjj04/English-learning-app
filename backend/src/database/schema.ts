@@ -130,9 +130,23 @@ export async function initializeDatabase(): Promise<void> {
       UNIQUE(user_id, date),
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS dictionary_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      word TEXT NOT NULL,
+      phonetic TEXT,
+      part_of_speech TEXT,
+      meaning TEXT,
+      example TEXT,
+      source TEXT DEFAULT 'dictionary_api',
+      searched_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(user_id, word),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
   `;
 
   await dbAsync.exec(schemaSql);
-  console.log('✅ SQLite Schema initialized successfully.');
+  console.log('SQLite Schema initialized successfully.');
 }
 

@@ -7,6 +7,7 @@ import { readingRouter } from './reading.routes.js';
 import { quizRouter } from './quiz.routes.js';
 import { aiRouter } from './ai.routes.js';
 import { userRouter } from './user.routes.js';
+import { dictionaryRouter } from './dictionary.routes.js';
 
 export const apiRouter = Router();
 
@@ -18,6 +19,7 @@ apiRouter.use('/reading', readingRouter);
 apiRouter.use('/quiz', quizRouter);
 apiRouter.use('/ai', aiRouter);
 apiRouter.use('/users', userRouter);
+apiRouter.use('/dictionary', dictionaryRouter);
 
 // Health check endpoint
 apiRouter.get('/health', (req, res) => {
