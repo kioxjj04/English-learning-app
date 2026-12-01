@@ -174,41 +174,45 @@ export const dictionaryController = {
 
       // 3. Save to dictionary_history if found in either local DB or Dictionary API
       if (userId && (localMatches.length > 0 || apiEntry)) {
-        const exactLocal = localMatches.find((m) => m.word.toLowerCase() === normalized);
-        const historyWord = apiEntry?.word || exactLocal?.word || rawQuery;
-        const historyPhonetic = apiEntry?.phonetic || exactLocal?.phonetic || '';
-        const historyPos =
-          apiEntry?.meanings?.[0]?.partOfSpeech || exactLocal?.part_of_speech || '';
-        const historyMeaning =
-          exactLocal?.meaning_vi ||
-          apiEntry?.meanings?.[0]?.definitions?.[0]?.definition ||
-          '';
-        const historyExample =
-          exactLocal?.example_en ||
-          apiEntry?.meanings?.[0]?.definitions?.[0]?.example ||
-          '';
-        const source = apiEntry ? 'dictionary_api' : 'sqlite';
+        try {
+          const exactLocal = localMatches.find((m) => m.word.toLowerCase() === normalized);
+          const historyWord = apiEntry?.word || exactLocal?.word || rawQuery;
+          const historyPhonetic = apiEntry?.phonetic || exactLocal?.phonetic || '';
+          const historyPos =
+            apiEntry?.meanings?.[0]?.partOfSpeech || exactLocal?.part_of_speech || '';
+          const historyMeaning =
+            exactLocal?.meaning_vi ||
+            apiEntry?.meanings?.[0]?.definitions?.[0]?.definition ||
+            '';
+          const historyExample =
+            exactLocal?.example_en ||
+            apiEntry?.meanings?.[0]?.definitions?.[0]?.example ||
+            '';
+          const source = apiEntry ? 'dictionary_api' : 'sqlite';
 
-        await dbAsync.run(
-          `INSERT INTO dictionary_history (user_id, word, phonetic, part_of_speech, meaning, example, source, searched_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-           ON CONFLICT(user_id, word) DO UPDATE SET
-             phonetic = COALESCE(NULLIF(excluded.phonetic, ''), dictionary_history.phonetic),
-             part_of_speech = COALESCE(NULLIF(excluded.part_of_speech, ''), dictionary_history.part_of_speech),
-             meaning = COALESCE(NULLIF(excluded.meaning, ''), dictionary_history.meaning),
-             example = COALESCE(NULLIF(excluded.example, ''), dictionary_history.example),
-             source = excluded.source,
-             searched_at = CURRENT_TIMESTAMP`,
-          [
-            userId,
-            historyWord,
-            historyPhonetic,
-            historyPos,
-            historyMeaning,
-            historyExample,
-            source
-          ]
-        );
+          await dbAsync.run(
+            `INSERT INTO dictionary_history (user_id, word, phonetic, part_of_speech, meaning, example, source, searched_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+             ON CONFLICT(user_id, word) DO UPDATE SET
+               phonetic = COALESCE(NULLIF(excluded.phonetic, ''), dictionary_history.phonetic),
+               part_of_speech = COALESCE(NULLIF(excluded.part_of_speech, ''), dictionary_history.part_of_speech),
+               meaning = COALESCE(NULLIF(excluded.meaning, ''), dictionary_history.meaning),
+               example = COALESCE(NULLIF(excluded.example, ''), dictionary_history.example),
+               source = excluded.source,
+               searched_at = CURRENT_TIMESTAMP`,
+            [
+              userId,
+              historyWord,
+              historyPhonetic,
+              historyPos,
+              historyMeaning,
+              historyExample,
+              source
+            ]
+          );
+        } catch (histErr: any) {
+          console.warn('Could not save dictionary history (e.g. stale user after redeploy):', histErr?.message);
+        }
       }
 
       res.json({
