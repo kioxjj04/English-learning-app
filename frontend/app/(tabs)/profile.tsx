@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,20 +9,49 @@ import {
   Alert,
   Switch,
   TextInput,
-  Modal
+  Modal,
+  Platform
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
 import { useAuth } from '../../context/AuthContext';
 import { userService } from '../../services/user.service';
 import { Colors } from '../../constants/colors';
 import { Config } from '../../constants/config';
 
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false
+    })
+  });
+}
+
+const REMINDER_STORAGE_KEY = '@englishgo_study_reminder';
+
+function formatTime12h(hour: number, minute: number): string {
+  const period = hour >= 12 ? 'PM' : 'AM';
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  const hStr = h12 < 10 ? `0${h12}` : `${h12}`;
+  const mStr = minute < 10 ? `0${minute}` : `${minute}`;
+  return `${hStr}:${mStr} ${period}`;
+}
+
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout, refreshUser } = useAuth();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [reminderHour, setReminderHour] = useState(20);
+  const [reminderMinute, setReminderMinute] = useState(0);
+  const [tempHour, setTempHour] = useState(20);
+  const [tempMinute, setTempMinute] = useState(0);
+  const [alarmModalVisible, setAlarmModalVisible] = useState(false);
+
   const [modalVisible, setModalVisible] = useState(false);
   const [serverModalVisible, setServerModalVisible] = useState(false);
 
@@ -30,6 +59,103 @@ export default function ProfileScreen() {
   const [goal, setGoal] = useState(user?.daily_goal_minutes?.toString() || '15');
   // Server IP state
   const [customIp, setCustomIp] = useState('');
+
+  useEffect(() => {
+    async function loadReminder() {
+      try {
+        const raw = await AsyncStorage.getItem(REMINDER_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          setNotificationsEnabled(Boolean(parsed.enabled));
+          if (typeof parsed.hour === 'number') setReminderHour(parsed.hour);
+          if (typeof parsed.minute === 'number') setReminderMinute(parsed.minute);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+    loadReminder();
+  }, []);
+
+  const scheduleDailyReminder = async (enabled: boolean, hour: number, minute: number) => {
+    await AsyncStorage.setItem(
+      REMINDER_STORAGE_KEY,
+      JSON.stringify({ enabled, hour, minute })
+    );
+
+    if (Platform.OS === 'web') return;
+
+    try {
+      await Notifications.cancelAllScheduledNotificationsAsync();
+      if (!enabled) return;
+
+      const { status: existingStatus } = await Notifications.getPermissionsAsync();
+      let finalStatus = existingStatus;
+      if (existingStatus !== 'granted') {
+        const { status } = await Notifications.requestPermissionsAsync();
+        finalStatus = status;
+      }
+
+      if (finalStatus !== 'granted') {
+        Alert.alert(
+          'Permission Needed',
+          'Please allow notifications in device settings to receive daily study alarms.'
+        );
+        return;
+      }
+
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('study-reminder', {
+          name: 'Daily Study Alarm',
+          importance: Notifications.AndroidImportance.HIGH,
+          sound: 'default'
+        });
+      }
+
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: 'EnglishGo Study Alarm',
+          body: `Time for your ${user?.daily_goal_minutes || 15}-minute English practice! Keep your streak alive!`,
+          sound: 'default'
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DAILY,
+          hour,
+          minute
+        }
+      });
+    } catch (err) {
+      console.warn('Could not schedule notification:', err);
+    }
+  };
+
+  const handleToggleReminder = async (value: boolean) => {
+    setNotificationsEnabled(value);
+    await scheduleDailyReminder(value, reminderHour, reminderMinute);
+  };
+
+  const openAlarmPicker = () => {
+    setTempHour(reminderHour);
+    setTempMinute(reminderMinute);
+    setAlarmModalVisible(true);
+  };
+
+  const handleSaveAlarm = async () => {
+    setReminderHour(tempHour);
+    setReminderMinute(tempMinute);
+    setNotificationsEnabled(true);
+    setAlarmModalVisible(false);
+    await scheduleDailyReminder(true, tempHour, tempMinute);
+    Alert.alert('Study Alarm Set', `Daily reminder scheduled for ${formatTime12h(tempHour, tempMinute)}.`);
+  };
+
+  const adjustHour = (delta: number) => {
+    setTempHour((prev) => (prev + delta + 24) % 24);
+  };
+
+  const adjustMinute = (delta: number) => {
+    setTempMinute((prev) => (prev + delta + 60) % 60);
+  };
 
   const handleUpdateGoal = async () => {
     try {
@@ -111,16 +237,25 @@ export default function ProfileScreen() {
         <View style={styles.divider} />
 
         <View style={styles.menuItem}>
-          <View style={[styles.menuIcon, { backgroundColor: '#FEF3C7' }]}>
-            <Ionicons name="notifications-outline" size={20} color="#D97706" />
-          </View>
-          <View style={styles.menuBody}>
-            <Text style={styles.menuTitle}>Study Reminder</Text>
-            <Text style={styles.menuSubtitle}>Notify daily at 8:00 PM</Text>
-          </View>
+          <TouchableOpacity
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
+            onPress={openAlarmPicker}
+          >
+            <View style={[styles.menuIcon, { backgroundColor: '#FEF3C7' }]}>
+              <Ionicons name="alarm-outline" size={20} color="#D97706" />
+            </View>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Study Reminder Alarm</Text>
+              <Text style={styles.menuSubtitle}>
+                {notificationsEnabled
+                  ? `Notify daily at ${formatTime12h(reminderHour, reminderMinute)}`
+                  : `Paused (${formatTime12h(reminderHour, reminderMinute)})`}
+              </Text>
+            </View>
+          </TouchableOpacity>
           <Switch
             value={notificationsEnabled}
-            onValueChange={setNotificationsEnabled}
+            onValueChange={handleToggleReminder}
             trackColor={{ false: Colors.border, true: Colors.primary }}
           />
         </View>
@@ -186,6 +321,108 @@ export default function ProfileScreen() {
                 onPress={handleUpdateGoal}
               >
                 <Text style={styles.modalSaveText}>Save</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal: Study Reminder Alarm Picker */}
+      <Modal visible={alarmModalVisible} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalBox}>
+            <View style={styles.alarmHeader}>
+              <Ionicons name="alarm" size={24} color={Colors.primary} />
+              <Text style={[styles.modalTitle, { marginBottom: 0, marginLeft: 8 }]}>
+                Set Study Alarm
+              </Text>
+            </View>
+            <Text style={styles.modalDesc}>
+              Choose what time EnglishGo should remind you to practice every day.
+            </Text>
+
+            {/* Digital Alarm Clock Picker */}
+            <View style={styles.clockPickerRow}>
+              <View style={styles.clockColumn}>
+                <TouchableOpacity style={styles.clockStepBtn} onPress={() => adjustHour(1)}>
+                  <Ionicons name="chevron-up" size={24} color={Colors.primary} />
+                </TouchableOpacity>
+                <View style={styles.clockDigitBox}>
+                  <Text style={styles.clockDigit}>
+                    {tempHour < 10 ? `0${tempHour}` : `${tempHour}`}
+                  </Text>
+                  <Text style={styles.clockUnit}>HOUR</Text>
+                </View>
+                <TouchableOpacity style={styles.clockStepBtn} onPress={() => adjustHour(-1)}>
+                  <Ionicons name="chevron-down" size={24} color={Colors.primary} />
+                </TouchableOpacity>
+              </View>
+
+              <Text style={styles.clockColon}>:</Text>
+
+              <View style={styles.clockColumn}>
+                <TouchableOpacity style={styles.clockStepBtn} onPress={() => adjustMinute(5)}>
+                  <Ionicons name="chevron-up" size={24} color={Colors.primary} />
+                </TouchableOpacity>
+                <View style={styles.clockDigitBox}>
+                  <Text style={styles.clockDigit}>
+                    {tempMinute < 10 ? `0${tempMinute}` : `${tempMinute}`}
+                  </Text>
+                  <Text style={styles.clockUnit}>MIN</Text>
+                </View>
+                <TouchableOpacity style={styles.clockStepBtn} onPress={() => adjustMinute(-5)}>
+                  <Ionicons name="chevron-down" size={24} color={Colors.primary} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <Text style={styles.alarmPreviewText}>
+              Alarm time: {formatTime12h(tempHour, tempMinute)}
+            </Text>
+
+            {/* Quick Presets */}
+            <View style={styles.presetRow}>
+              {[
+                { label: '7:00 AM', h: 7, m: 0 },
+                { label: '12:30 PM', h: 12, m: 30 },
+                { label: '8:00 PM', h: 20, m: 0 },
+                { label: '9:30 PM', h: 21, m: 30 }
+              ].map((p) => (
+                <TouchableOpacity
+                  key={p.label}
+                  style={[
+                    styles.presetChip,
+                    tempHour === p.h && tempMinute === p.m && styles.presetChipActive
+                  ]}
+                  onPress={() => {
+                    setTempHour(p.h);
+                    setTempMinute(p.m);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.presetChipText,
+                      tempHour === p.h && tempMinute === p.m && styles.presetChipTextActive
+                    ]}
+                  >
+                    {p.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.modalBtn, styles.modalCancelBtn]}
+                onPress={() => setAlarmModalVisible(false)}
+              >
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalBtn, styles.modalSaveBtn]}
+                onPress={handleSaveAlarm}
+              >
+                <Text style={styles.modalSaveText}>Set Alarm</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -419,6 +656,82 @@ const styles = StyleSheet.create({
   modalSaveText: {
     color: Colors.white,
     fontWeight: '700'
+  },
+  alarmHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 6
+  },
+  clockPickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 10,
+    gap: 12
+  },
+  clockColumn: {
+    alignItems: 'center'
+  },
+  clockStepBtn: {
+    paddingVertical: 6,
+    paddingHorizontal: 20
+  },
+  clockDigitBox: {
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 16,
+    width: 84,
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#C7D2FE'
+  },
+  clockDigit: {
+    fontSize: 34,
+    fontWeight: '800',
+    color: Colors.primaryDark
+  },
+  clockUnit: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+    marginTop: 2
+  },
+  clockColon: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: Colors.text,
+    paddingBottom: 8
+  },
+  alarmPreviewText: {
+    textAlign: 'center',
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.primary,
+    marginBottom: 12
+  },
+  presetRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    marginBottom: 20
+  },
+  presetChip: {
+    backgroundColor: Colors.surfaceAlt,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10
+  },
+  presetChipActive: {
+    backgroundColor: Colors.primary
+  },
+  presetChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.textSecondary
+  },
+  presetChipTextActive: {
+    color: Colors.white
   }
 });
 
