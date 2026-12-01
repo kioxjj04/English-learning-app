@@ -152,7 +152,7 @@ export const aiController = {
 
       // If Gemini API Key is configured, attempt call with modern Gemini models
       if (config.geminiApiKey) {
-        const models = ['gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash-lite'];
+        const models = ['gemini-3.5-flash-lite', 'gemini-3.7-flash', 'gemini-3.8-flash'];
         const prompt = `Act as an expert English writing tutor. Analyze this student paragraph:
 "${text}"
 
