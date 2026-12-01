@@ -155,15 +155,21 @@ export default function FlashcardScreen() {
       {/* 3D Flip Flashcard */}
       <View style={styles.cardArea}>
         {/* Front Card */}
-        <Animated.View style={[styles.card, styles.frontCard, frontAnimatedStyle]}>
-          <Pressable style={styles.cardInner} onPress={handleFlip}>
-            <View style={styles.cardTopRow}>
+        <Animated.View
+          pointerEvents={isFlipped ? 'none' : 'auto'}
+          style={[styles.card, styles.frontCard, frontAnimatedStyle]}
+        >
+          <View style={styles.cardInner}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={handleFlip} />
+
+            <View style={styles.cardTopRow} pointerEvents="box-none">
               <View style={styles.posBadge}>
                 <Text style={styles.posText}>{currentWord.part_of_speech || 'word'}</Text>
               </View>
               <TouchableOpacity
                 onPress={() => favoriteMutation.mutate(currentWord.id)}
                 style={styles.actionIcon}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
                 <Ionicons
                   name={isFavorite ? 'heart' : 'heart-outline'}
@@ -173,33 +179,40 @@ export default function FlashcardScreen() {
               </TouchableOpacity>
             </View>
 
-            <View style={styles.centerWordBox}>
+            <View style={styles.centerWordBox} pointerEvents="box-none">
               <Text style={styles.wordText}>{currentWord.word}</Text>
               <Text style={styles.phoneticText}>{currentWord.phonetic}</Text>
 
               <TouchableOpacity
                 style={styles.speakerBtn}
                 onPress={() => playWordSpeech(currentWord.word)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
                 <Ionicons name="volume-high" size={24} color={Colors.primary} />
               </TouchableOpacity>
             </View>
 
-            <View style={styles.flipHintRow}>
+            <View style={styles.flipHintRow} pointerEvents="none">
               <Ionicons name="sync-outline" size={16} color={Colors.textMuted} />
-              <Text style={styles.flipHint}>Tap anywhere to flip for meaning</Text>
+              <Text style={styles.flipHint}>Tap card to flip for meaning</Text>
             </View>
-          </Pressable>
+          </View>
         </Animated.View>
 
         {/* Back Card */}
-        <Animated.View style={[styles.card, styles.backCard, backAnimatedStyle]}>
-          <Pressable style={styles.cardInner} onPress={handleFlip}>
-            <View style={styles.cardTopRow}>
+        <Animated.View
+          pointerEvents={isFlipped ? 'auto' : 'none'}
+          style={[styles.card, styles.backCard, backAnimatedStyle]}
+        >
+          <View style={styles.cardInner}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={handleFlip} />
+
+            <View style={styles.cardTopRow} pointerEvents="box-none">
               <Text style={styles.backLabel}>Vietnamese Meaning</Text>
               <TouchableOpacity
                 onPress={() => favoriteMutation.mutate(currentWord.id)}
                 style={styles.actionIcon}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
                 <Ionicons
                   name={isFavorite ? 'heart' : 'heart-outline'}
@@ -209,14 +222,17 @@ export default function FlashcardScreen() {
               </TouchableOpacity>
             </View>
 
-            <View style={styles.meaningBox}>
+            <View style={styles.meaningBox} pointerEvents="box-none">
               <Text style={styles.meaningText}>{currentWord.meaning_vi}</Text>
 
-              <View style={styles.exampleContainer}>
+              <View style={styles.exampleContainer} pointerEvents="box-none">
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                   <Text style={styles.exampleTitle}>Example:</Text>
-                  <TouchableOpacity onPress={() => playWordSpeech(currentWord.example_en)}>
-                    <Ionicons name="volume-medium" size={18} color={Colors.primary} />
+                  <TouchableOpacity
+                    onPress={() => playWordSpeech(currentWord.example_en)}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <Ionicons name="volume-medium" size={20} color={Colors.primary} />
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.exampleEn}>"{currentWord.example_en}"</Text>
@@ -224,11 +240,11 @@ export default function FlashcardScreen() {
               </View>
             </View>
 
-            <View style={styles.flipHintRow}>
+            <View style={styles.flipHintRow} pointerEvents="none">
               <Ionicons name="sync-outline" size={16} color={Colors.textMuted} />
-              <Text style={styles.flipHint}>Tap anywhere to flip back</Text>
+              <Text style={styles.flipHint}>Tap card to flip back</Text>
             </View>
-          </Pressable>
+          </View>
         </Animated.View>
       </View>
 

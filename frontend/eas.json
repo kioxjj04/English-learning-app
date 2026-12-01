@@ -14,7 +14,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.1.232:5000/api"
+        "EXPO_PUBLIC_API_URL": "https://english-learning-app-o5wn.onrender.com/api"
       }
     },
     "production": {
