@@ -9,7 +9,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert
+  Alert,
+  Modal
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useForm, Controller } from 'react-hook-form';
@@ -33,6 +34,8 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [serverModalVisible, setServerModalVisible] = useState(false);
+  const [customIp, setCustomIp] = useState('http://192.168.1.232:5000/api');
 
   const {
     control,
@@ -65,19 +68,18 @@ export default function LoginScreen() {
     setValue('password', 'student123');
   };
 
-  const configureServerIp = () => {
-    Alert.prompt
-      ? Alert.prompt(
-          'Backend API URL',
-          'Enter server URL (e.g. http://192.168.1.10:5000/api)',
-          async (text) => {
-            if (text) {
-              await AsyncStorage.setItem('@englishgo_api_url', text.trim());
-              Alert.alert('Saved', `API URL set to: ${text.trim()}`);
-            }
-          }
-        )
-      : Alert.alert('Config', 'Backend is configured via EXPO_PUBLIC_API_URL');
+  const configureServerIp = async () => {
+    const saved = await AsyncStorage.getItem('@englishgo_api_url');
+    if (saved) setCustomIp(saved);
+    setServerModalVisible(true);
+  };
+
+  const handleSaveServerIp = async () => {
+    const trimmed = customIp.trim();
+    if (!trimmed) return;
+    await AsyncStorage.setItem('@englishgo_api_url', trimmed);
+    setServerModalVisible(false);
+    Alert.alert('Saved', `API URL set to: ${trimmed}`);
   };
 
   return (
@@ -203,6 +205,38 @@ export default function LoginScreen() {
           <Text style={styles.serverConfigText}>Configure Server IP</Text>
         </TouchableOpacity>
       </ScrollView>
+
+      <Modal visible={serverModalVisible} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalBox}>
+            <Text style={styles.modalTitle}>Configure API Server</Text>
+            <Text style={styles.modalDesc}>
+              Enter your computer's local IP address (e.g. http://192.168.1.232:5000/api)
+            </Text>
+            <TextInput
+              style={styles.modalInput}
+              value={customIp}
+              onChangeText={setCustomIp}
+              placeholder="http://192.168.1.232:5000/api"
+              autoCapitalize="none"
+            />
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.modalBtn, styles.modalCancelBtn]}
+                onPress={() => setServerModalVisible(false)}
+              >
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalBtn, styles.modalSaveBtn]}
+                onPress={handleSaveServerIp}
+              >
+                <Text style={styles.modalSaveText}>Apply</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -383,5 +417,65 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.textMuted,
     marginLeft: 6
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24
+  },
+  modalBox: {
+    width: '100%',
+    backgroundColor: Colors.surface,
+    borderRadius: 20,
+    padding: 22
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: Colors.text,
+    marginBottom: 6
+  },
+  modalDesc: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    marginBottom: 14,
+    lineHeight: 18
+  },
+  modalInput: {
+    backgroundColor: Colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    height: 46,
+    fontSize: 14,
+    color: Colors.text,
+    marginBottom: 18
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 10
+  },
+  modalBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 10
+  },
+  modalCancelBtn: {
+    backgroundColor: Colors.surfaceAlt
+  },
+  modalCancelText: {
+    color: Colors.textSecondary,
+    fontWeight: '600'
+  },
+  modalSaveBtn: {
+    backgroundColor: Colors.primary
+  },
+  modalSaveText: {
+    color: Colors.white,
+    fontWeight: '700'
   }
 });
