@@ -150,13 +150,10 @@ export const aiController = {
         return;
       }
 
-      // If Gemini API Key is configured, attempt call with timeout
+      // If Gemini API Key is configured, attempt call with modern Gemini models
       if (config.geminiApiKey) {
-        try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 6000);
-
-          const prompt = `Act as an expert English writing tutor. Analyze this student paragraph:
+        const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+        const prompt = `Act as an expert English writing tutor. Analyze this student paragraph:
 "${text}"
 
 Respond ONLY with valid JSON in this exact structure:
@@ -172,39 +169,50 @@ Respond ONLY with valid JSON in this exact structure:
   "overallFeedback": "string"
 }`;
 
-          const aiResp = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${config.geminiApiKey}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              signal: controller.signal,
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: { responseMimeType: 'application/json' }
-              })
-            }
-          );
-          clearTimeout(timeoutId);
+        for (const model of models) {
+          try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-          if (aiResp.ok) {
-            const data: any = await aiResp.json();
-            const rawContent = data.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (rawContent) {
-              const parsed = JSON.parse(rawContent);
-              res.json({
-                success: true,
-                data: {
-                  ...parsed,
-                  originalText: text,
-                  isMock: false
-                }
-              });
-              return;
+            const aiResp = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${config.geminiApiKey}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: controller.signal,
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: prompt }] }],
+                  generationConfig: { responseMimeType: 'application/json' }
+                })
+              }
+            );
+            clearTimeout(timeoutId);
+
+            if (aiResp.ok) {
+              const data: any = await aiResp.json();
+              const rawContent = data.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (rawContent) {
+                const parsed = JSON.parse(rawContent);
+                res.json({
+                  success: true,
+                  data: {
+                    ...parsed,
+                    originalText: text,
+                    isMock: false
+                  }
+                });
+                return;
+              }
+            } else {
+              const errText = await aiResp.text();
+              console.warn(`⚠️ Gemini model ${model} failed (${aiResp.status}):`, errText);
             }
+          } catch (apiErr: any) {
+            console.warn(`⚠️ Gemini model ${model} error:`, apiErr?.message || apiErr);
           }
-        } catch (apiErr) {
-          console.warn('⚠️ Gemini API unavailable, falling back to Pedagogical Mock Engine.');
         }
+      } else {
+        console.warn('⚠️ GEMINI_API_KEY is not set; using Mock Engine.');
       }
 
       // Fallback engine
