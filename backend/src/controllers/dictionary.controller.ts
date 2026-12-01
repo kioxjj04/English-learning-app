@@ -81,10 +81,10 @@ async function fetchFromDatamuseApi(word: string): Promise<DictionaryApiEntry | 
   }
 }
 
-async function fetchFromDictionaryApi(word: string): Promise<DictionaryApiEntry | null> {
+async function fetchFromDictionaryApiOnly(word: string): Promise<DictionaryApiEntry | null> {
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 4500);
+    const timeoutId = setTimeout(() => controller.abort(), 3500);
 
     const response = await fetch(
       `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`,
@@ -98,14 +98,10 @@ async function fetchFromDictionaryApi(word: string): Promise<DictionaryApiEntry 
     );
     clearTimeout(timeoutId);
 
-    if (!response.ok) {
-      return await fetchFromDatamuseApi(word);
-    }
+    if (!response.ok) return null;
 
     const rawData: any = await response.json();
-    if (!Array.isArray(rawData) || rawData.length === 0) {
-      return await fetchFromDatamuseApi(word);
-    }
+    if (!Array.isArray(rawData) || rawData.length === 0) return null;
 
     const first = rawData[0];
     const phoneticText =
@@ -128,10 +124,19 @@ async function fetchFromDictionaryApi(word: string): Promise<DictionaryApiEntry 
       phonetic: phoneticText,
       meanings
     };
-  } catch (err) {
-    console.warn('Dictionary API lookup failed, using Datamuse fallback:', err);
-    return await fetchFromDatamuseApi(word);
+  } catch {
+    return null;
   }
+}
+
+async function fetchFromDictionaryApi(word: string): Promise<DictionaryApiEntry | null> {
+  // Run both dictionary APIs in parallel with tight timeouts so total latency stays under 3.5s
+  const [dictResult, datamuseResult] = await Promise.all([
+    fetchFromDictionaryApiOnly(word),
+    fetchFromDatamuseApi(word)
+  ]);
+
+  return dictResult || datamuseResult;
 }
 
 export const dictionaryController = {

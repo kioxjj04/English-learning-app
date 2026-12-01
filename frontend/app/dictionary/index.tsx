@@ -42,7 +42,8 @@ export default function DictionaryScreen() {
   const {
     data: searchData,
     isLoading: isSearching,
-    isError: isSearchError
+    isError: isSearchError,
+    error: searchError
   } = useQuery({
     queryKey: ['dictionarySearch', submittedQuery],
     queryFn: async () => {
@@ -226,7 +227,9 @@ export default function DictionaryScreen() {
               <View style={styles.emptyCard}>
                 <Ionicons name="alert-circle-outline" size={40} color={Colors.error} />
                 <Text style={styles.emptyTitle}>Search failed</Text>
-                <Text style={styles.emptyDesc}>Check your backend connection and try again.</Text>
+                <Text style={styles.emptyDesc}>
+                  {(searchError as any)?.message || 'Check your backend connection and try again.'}
+                </Text>
               </View>
             ) : (
               <View>
