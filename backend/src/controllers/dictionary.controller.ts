@@ -18,13 +18,13 @@ interface DictionaryApiEntry {
   meanings: DictionaryApiMeaning[];
 }
 
-async function fetchFromDictionaryApi(word: string): Promise<DictionaryApiEntry | null> {
+async function fetchFromDatamuseApi(word: string): Promise<DictionaryApiEntry | null> {
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 5000);
 
     const response = await fetch(
-      `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`,
+      `https://api.datamuse.com/words?sp=${encodeURIComponent(word)}&md=dr&ipa=1&max=1`,
       { signal: controller.signal }
     );
     clearTimeout(timeoutId);
@@ -33,6 +33,79 @@ async function fetchFromDictionaryApi(word: string): Promise<DictionaryApiEntry 
 
     const rawData: any = await response.json();
     if (!Array.isArray(rawData) || rawData.length === 0) return null;
+
+    const entry = rawData[0];
+    if (!entry.defs || !Array.isArray(entry.defs) || entry.defs.length === 0) return null;
+    if (entry.word?.toLowerCase() !== word.toLowerCase()) return null;
+
+    const ipaTag = (entry.tags || []).find((t: string) => t.startsWith('ipa_pron:'));
+    const phonetic = ipaTag ? `/${ipaTag.replace('ipa_pron:', '').trim()}/` : '';
+
+    const posMap: Record<string, string> = {
+      n: 'noun',
+      v: 'verb',
+      adj: 'adjective',
+      adv: 'adverb',
+      u: 'other'
+    };
+
+    const grouped: Record<string, Array<{ definition: string }>> = {};
+    for (const rawDef of entry.defs) {
+      const [posCode, ...rest] = String(rawDef).split('\t');
+      const defText = rest.join('\t').trim();
+      if (!defText) continue;
+      const pos = posMap[posCode] || posCode || 'noun';
+      if (!grouped[pos]) grouped[pos] = [];
+      if (grouped[pos].length < 3) {
+        grouped[pos].push({ definition: defText });
+      }
+    }
+
+    const meanings: DictionaryApiMeaning[] = Object.entries(grouped).map(
+      ([partOfSpeech, definitions]) => ({
+        partOfSpeech,
+        definitions
+      })
+    );
+
+    if (meanings.length === 0) return null;
+
+    return {
+      word: entry.word,
+      phonetic,
+      meanings
+    };
+  } catch (err) {
+    console.warn('Datamuse API fallback failed:', err);
+    return null;
+  }
+}
+
+async function fetchFromDictionaryApi(word: string): Promise<DictionaryApiEntry | null> {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4500);
+
+    const response = await fetch(
+      `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`,
+      {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'EnglishGoApp/1.0',
+          Accept: 'application/json'
+        }
+      }
+    );
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      return await fetchFromDatamuseApi(word);
+    }
+
+    const rawData: any = await response.json();
+    if (!Array.isArray(rawData) || rawData.length === 0) {
+      return await fetchFromDatamuseApi(word);
+    }
 
     const first = rawData[0];
     const phoneticText =
@@ -56,8 +129,8 @@ async function fetchFromDictionaryApi(word: string): Promise<DictionaryApiEntry 
       meanings
     };
   } catch (err) {
-    console.warn('Dictionary API lookup failed:', err);
-    return null;
+    console.warn('Dictionary API lookup failed, using Datamuse fallback:', err);
+    return await fetchFromDatamuseApi(word);
   }
 }
 
