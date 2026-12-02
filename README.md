@@ -1,12 +1,5 @@
 # 🎓 EnglishGo – English Learning & Practice Mobile Application
 
-> **Đồ án môn học:** Lập trình Thiết bị Di động (Mobile Application Development)  
-> **Nhóm phát triển:** 2 sinh viên  
-> **Thời gian thực hiện:** 3 tuần  
-> **Nền tảng:** React Native (Expo) & Node.js Express RESTful API  
-
----
-
 ## 📱 1. Giới thiệu Dự án
 
 **EnglishGo** là ứng dụng di động hỗ trợ sinh viên học và rèn luyện tiếng Anh toàn diện qua 4 kỹ năng cơ bản (Nghe, Nói/Viết qua trợ lý AI, Đọc, Từ vựng & Ngữ pháp) kết hợp phương pháp lặp lại ngắt quãng (Spaced Repetition) với Flashcard 3D và thử thách tính giờ hàng ngày (Daily Challenge).
@@ -175,26 +168,3 @@ Nhóm đã chuẩn bị sẵn tài khoản demo có lịch sử học tập 5 ng
 | **AI Tutor** | `POST` | `/api/ai/correct-writing` | Sửa ngữ pháp, chấm điểm & gợi ý từ vựng |
 | **User & Stats**| `GET` | `/api/users/statistics` | Thống kê số từ, % đúng và biểu đồ tuần |
 | | `PUT` | `/api/users/profile` | Đổi mục tiêu học tập (phút/ngày) |
-
----
-
-## 👥 7. Phân công Công việc Nhóm (2 Sinh viên)
-
-| Thành viên | Trách nhiệm chính | Chi tiết hoàn thành |
-| :--- | :--- | :--- |
-| **Sinh viên 1 (Frontend Lead)** | Thiết kế UI/UX & Tương tác Mobile | Xây dựng 15 màn hình Expo Router, xử lý Animation lật thẻ 3D, tích hợp TanStack Query, Audio Player và Form Validation |
-| **Sinh viên 2 (Backend & AI Lead)** | Thiết kế API & Cơ sở dữ liệu | Thiết kế SQLite Schema, RESTful API với Express, mã hóa mật khẩu JWT, cơ chế Failover AI Assistant và tính toán thống kê Streak |
-
----
-
-## 🎓 8. Cẩm nang Trả lời Câu hỏi Phản biện (Defense Q&A Guide)
-
-1. **Giảng viên hỏi:** *"Tại sao các em dùng TanStack Query thay vì Redux Toolkit?"*  
-   - **Trả lời:** TanStack Query chuyên biệt cho **Server-State Management**. Trong một ứng dụng học tập, 90% dữ liệu (từ vựng, điểm số, bài đọc) đến từ Backend. TanStack Query tự động quản lý Caching, Deduplication, tự động invalidate dữ liệu khi nộp bài mà không cần viết hàng trăm dòng code Boilerplate Reducer/Thunk. Với Local State (như trạng thái đăng nhập), nhóm dùng React Context kết hợp AsyncStorage là vừa đủ gọn gàng và tối ưu hiệu năng.
-
-2. **Giảng viên hỏi:** *"Làm thế nào để ứng dụng chạy mượt mà trên điện thoại thật mà không bị gián đoạn kết nối Backend?"*  
-   - **Trả lời:** Nhóm cấu hình Axios Interceptor tự động đọc IP cấu hình từ `AsyncStorage`. Trong trang Profile/Settings, người dùng có thể nhập trực tiếp địa chỉ IP mạng nội bộ của máy chủ backend. Đồng thời, các request API đều có timeout 10 giây và cơ chế xử lý lỗi mạng rõ ràng trên giao diện.
-
-3. **Giảng viên hỏi:** *"Tính năng AI hoạt động ra sao nếu trường học không có internet hoặc API bị quá tải?"*  
-   - **Trả lời:** Backend được thiết kế theo kiến trúc **AI Failover Engine**. Nếu kết nối LLM thất bại sau 6 giây hoặc không có API Key, hệ thống tự động kích hoạt **Pedagogical Rule-based Engine** phân tích lỗi ngữ pháp phổ biến (chia động từ, mạo từ, chính tả) và trả về cấu trúc JSON chuẩn xác để giao diện hiển thị liền mạch.
-
